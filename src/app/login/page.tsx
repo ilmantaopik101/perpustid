@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -24,10 +25,7 @@ export default function LoginPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          email,
-          password,
-        }),
+        body: JSON.stringify({ email, password }),
       });
 
       const result = await response.json();
@@ -49,63 +47,64 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-10">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-2">
-        {/* Panel kiri */}
-        <section className="relative hidden flex-col justify-between overflow-hidden bg-indigo-600 p-10 text-white md:flex">
-          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-indigo-400/40 blur-3xl" />
+    <main className="flex min-h-screen items-center justify-center bg-[#f4ede0] px-5 py-10">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl bg-[#f4ede0] shadow-xl md:grid-cols-2">
 
-          <Link href="/" className="relative flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-xl font-bold text-indigo-600">
+        {/* Panel kiri */}
+        <section className="relative hidden flex-col justify-between overflow-hidden bg-[#14213d] p-10 text-[#f4ede0] md:flex">
+
+          {/* Logo */}
+          <Link href="/" className="relative z-10 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f4ede0] text-xl font-bold text-[#14213d]">
               P
             </div>
-
             <span className="text-xl font-bold">Perpustid</span>
           </Link>
 
-          <div className="relative py-12">
+          {/* Konten */}
+          <div className="relative z-10 py-12">
             <div className="mb-6 text-5xl">📚</div>
 
             <h1 className="text-4xl font-extrabold leading-tight">
               Selamat datang kembali!
             </h1>
 
-            <p className="mt-5 leading-8 text-indigo-100">
+            <p className="mt-5 leading-8 text-[#f4ede0]/85">
               Masuk ke akunmu untuk menjelajahi koleksi buku dan mengelola
               aktivitas peminjaman melalui Perpustid.
             </p>
 
-            <div className="mt-8 space-y-4 text-sm text-indigo-100">
+            <div className="mt-8 space-y-4 text-sm text-[#f4ede0]/85">
               <p>✓ Jelajahi katalog buku</p>
               <p>✓ Ajukan peminjaman secara online</p>
               <p>✓ Pantau riwayat peminjaman</p>
             </div>
           </div>
 
-          <p className="relative text-sm text-indigo-200">
+          <p className="relative z-10 text-sm text-[#f4ede0]/65">
             Sistem Informasi Perpustakaan Digital
           </p>
         </section>
 
         {/* Panel kanan: formulir login */}
-        <section className="p-7 sm:p-10 md:p-12">
+        <section className="bg-[#f4ede0] p-7 sm:p-10 md:p-12">
           <Link
             href="/"
-            className="text-sm font-medium text-slate-500 transition hover:text-indigo-600"
+            className="text-sm font-medium text-[#14213d]/60 transition hover:text-[#ff6b5b]"
           >
             ← Kembali ke beranda
           </Link>
 
           <div className="mt-10">
-            <p className="text-sm font-bold uppercase tracking-widest text-indigo-600">
+            <p className="text-sm font-bold uppercase tracking-widest text-[#ff6b5b]">
               Login Anggota
             </p>
 
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#14213d]">
               Masuk ke akunmu
             </h2>
 
-            <p className="mt-3 text-sm leading-6 text-slate-500">
+            <p className="mt-3 text-sm leading-6 text-[#14213d]/60">
               Masukkan email dan kata sandi yang sudah terdaftar.
             </p>
           </div>
@@ -114,7 +113,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="email"
-                className="mb-2 block text-sm font-semibold text-slate-700"
+                className="mb-2 block text-sm font-semibold text-[#14213d]"
               >
                 Email
               </label>
@@ -127,14 +126,14 @@ export default function LoginPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-200 px-4 py-3.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                className="w-full rounded-xl border border-[#14213d]/15 bg-[#f4ede0] px-4 py-3.5 text-sm text-[#14213d] outline-none transition placeholder:text-[#14213d]/35 focus:border-[#ff6b5b] focus:ring-4 focus:ring-[#ff6b5b]/10"
               />
             </div>
 
             <div>
               <label
                 htmlFor="password"
-                className="mb-2 block text-sm font-semibold text-slate-700"
+                className="mb-2 block text-sm font-semibold text-[#14213d]"
               >
                 Kata sandi
               </label>
@@ -147,14 +146,14 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-200 px-4 py-3.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                className="w-full rounded-xl border border-[#14213d]/15 bg-[#f4ede0] px-4 py-3.5 text-sm text-[#14213d] outline-none transition placeholder:text-[#14213d]/35 focus:border-[#ff6b5b] focus:ring-4 focus:ring-[#ff6b5b]/10"
               />
             </div>
 
             {pesanError && (
               <p
                 role="alert"
-                className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600"
+                className="rounded-xl bg-[#ff6b5b]/15 px-4 py-3 text-sm text-[#14213d]"
               >
                 {pesanError}
               </p>
@@ -163,7 +162,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={sedangLogin}
-              className="w-full rounded-xl bg-indigo-600 px-5 py-3.5 font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-[#14213d] px-5 py-3.5 font-semibold text-[#f4ede0] shadow-lg shadow-[#14213d]/20 transition hover:bg-[#ff6b5b] hover:text-[#14213d] focus:outline-none focus:ring-4 focus:ring-[#ff6b5b]/20 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {sedangLogin ? "Memeriksa akun..." : "Masuk"}
             </button>
@@ -171,11 +170,11 @@ export default function LoginPage() {
 
           <div className="relative my-7">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
+              <div className="w-full border-t border-[#14213d]/15" />
             </div>
 
             <div className="relative flex justify-center">
-              <span className="bg-white px-4 text-xs text-slate-400">
+              <span className="bg-[#f4ede0] px-4 text-xs text-[#14213d]/40">
                 BELUM PUNYA AKUN?
               </span>
             </div>
@@ -183,12 +182,12 @@ export default function LoginPage() {
 
           <Link
             href="/register"
-            className="flex w-full items-center justify-center rounded-xl border border-slate-200 px-5 py-3.5 font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+            className="flex w-full items-center justify-center rounded-xl border border-[#14213d]/20 px-5 py-3.5 font-semibold text-[#14213d] transition hover:border-[#ff6b5b] hover:bg-[#ff6b5b]/10"
           >
             Buat akun baru
           </Link>
 
-          <p className="mt-8 text-center text-xs leading-5 text-slate-400">
+          <p className="mt-8 text-center text-xs leading-5 text-[#14213d]/45">
             Layanan perpustakaan digital untuk memudahkan pengelolaan
             peminjaman buku.
           </p>
