@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import QRScanner from "@/components/petugas/QRScanner";
 
 type Pengajuan = {
   id: number;
@@ -34,10 +35,7 @@ export default function VerifikasiPage() {
     setError("");
 
     try {
-      const response = await fetch(
-        "/api/petugas/verifikasi"
-      );
-
+      const response = await fetch("/api/petugas/verifikasi");
       const result = await response.json();
 
       if (!response.ok) {
@@ -139,6 +137,7 @@ export default function VerifikasiPage() {
   return (
     <main className="min-h-screen bg-[#f4ede0] px-4 py-8 text-[#14213d] sm:px-8">
       <div className="mx-auto max-w-7xl">
+        {/* Header */}
         <div className="mb-8">
           <Link
             href="/petugas/dashboard"
@@ -169,6 +168,22 @@ export default function VerifikasiPage() {
           </div>
         </div>
 
+        {/* QR Scanner */}
+        <section className="mb-8 rounded-2xl border border-[#14213d]/10 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-lg font-bold">
+              Scan QR Anggota
+            </h2>
+            <p className="mt-1 text-sm text-[#14213d]/60">
+              Pindai QR Code pada kartu anggota untuk melihat
+              informasi anggota dan transaksi peminjaman.
+            </p>
+          </div>
+
+          <QRScanner />
+        </section>
+
+        {/* Notification */}
         {success && (
           <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
             {success}
@@ -180,6 +195,16 @@ export default function VerifikasiPage() {
             {error}
           </div>
         )}
+
+        {/* Borrowing requests */}
+        <div className="mb-5">
+          <h2 className="text-xl font-bold">
+            Daftar Pengajuan
+          </h2>
+          <p className="mt-1 text-sm text-[#14213d]/60">
+            Pengajuan yang membutuhkan verifikasi petugas.
+          </p>
+        </div>
 
         {loading ? (
           <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm text-[#14213d]/50 shadow-sm">
@@ -208,9 +233,9 @@ export default function VerifikasiPage() {
                       Pengajuan #{item.id}
                     </p>
 
-                    <h2 className="mt-1 text-xl font-bold">
+                    <h3 className="mt-1 text-xl font-bold">
                       {item.buku.judul}
-                    </h2>
+                    </h3>
 
                     <p className="mt-1 text-sm text-[#14213d]/60">
                       {item.buku.penulis}

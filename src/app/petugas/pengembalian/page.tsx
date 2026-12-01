@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import QRScanner from "@/components/petugas/QRScanner";
 
 type Peminjaman = {
   id: number;
@@ -135,6 +136,7 @@ export default function PengembalianPage() {
   return (
     <main className="min-h-screen bg-[#f4ede0] px-4 py-8 text-[#14213d] sm:px-8">
       <div className="mx-auto max-w-7xl">
+        {/* Header */}
         <div className="mb-8">
           <Link
             href="/petugas/dashboard"
@@ -165,6 +167,23 @@ export default function PengembalianPage() {
           </div>
         </div>
 
+        {/* QR Scanner */}
+        <section className="mb-8 rounded-2xl border border-[#14213d]/10 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-lg font-bold">
+              Scan QR Anggota
+            </h2>
+
+            <p className="mt-1 text-sm text-[#14213d]/60">
+              Pindai QR Code anggota untuk melihat informasi
+              anggota dan transaksi peminjaman.
+            </p>
+          </div>
+
+          <QRScanner />
+        </section>
+
+        {/* Notification */}
         {success && (
           <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
             {success}
@@ -177,6 +196,7 @@ export default function PengembalianPage() {
           </div>
         )}
 
+        {/* Search */}
         <div className="mb-5">
           <input
             type="text"
@@ -189,6 +209,7 @@ export default function PengembalianPage() {
           />
         </div>
 
+        {/* Borrowing data */}
         {loading ? (
           <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm text-[#14213d]/50 shadow-sm">
             Memuat data peminjaman...
