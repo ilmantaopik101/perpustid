@@ -6,7 +6,7 @@
 
 Perpustid dikembangkan untuk mempermudah anggota perpustakaan dalam mengakses informasi buku dan mengajukan peminjaman. Sistem juga menyediakan fitur bagi petugas perpustakaan untuk memverifikasi permintaan peminjaman dan mengelola proses pengembalian buku.
 
-Penggunaan QR Code pada kartu anggota direncanakan untuk membantu proses identifikasi anggota saat mengakses layanan perpustakaan.
+Penggunaan QR Code pada kartu anggota membantu proses identifikasi anggota saat mengakses layanan perpustakaan.
 
 ## Tujuan
 
@@ -18,7 +18,7 @@ Penggunaan QR Code pada kartu anggota direncanakan untuk membantu proses identif
 
 ## Teknologi yang Digunakan
 
-| Teknologi | Kegunaan |
+| **Teknologi** | **Kegunaan** |
 |---|---|
 | Next.js 14 | Framework aplikasi web |
 | React | Membangun antarmuka pengguna |
@@ -26,23 +26,24 @@ Penggunaan QR Code pada kartu anggota direncanakan untuk membantu proses identif
 | Tailwind CSS | Mengatur tampilan dan desain |
 | MySQL | Menyimpan data aplikasi |
 | Prisma ORM | Menghubungkan aplikasi dengan database |
+| Python | Mendukung layanan QR Code dan pemindaian |
 | Git | Mengelola versi kode |
 | GitHub | Menyimpan repositori dan dokumentasi proyek |
 
-*Catatan: Teknologi database dan ORM akan dikonfigurasi pada tahap pengembangan berikutnya.*
-
-## Fitur yang Direncanakan
+## Fitur
 
 1. Registrasi dan login anggota.
-2. Identifikasi anggota menggunakan QR Code.
+2. Login petugas.
 3. Dashboard anggota.
-4. Katalog dan pencarian buku.
-5. Pengajuan peminjaman buku.
-6. Verifikasi peminjaman oleh petugas.
-7. Pencatatan pengembalian buku.
-8. Dashboard petugas.
+4. Dashboard petugas.
+5. Katalog dan pencarian buku.
+6. Pengajuan peminjaman buku.
+7. Verifikasi peminjaman oleh petugas.
+8. Pencatatan pengembalian buku.
 9. Pengelolaan data buku dan anggota.
-10. Riwayat peminjaman anggota.
+10. QR Code anggota dan pemindaian QR Code.
+11. Riwayat transaksi peminjaman anggota.
+12. Laporan transaksi harian dan bulanan.
 
 ## Persyaratan Pengembangan
 
@@ -51,6 +52,7 @@ Pastikan perangkat telah memiliki:
 - Node.js dan npm.
 - Git.
 - MySQL melalui Laragon atau instalasi MySQL lainnya.
+- Python untuk layanan QR Code.
 - Visual Studio Code atau editor kode sejenis.
 
 ## Menjalankan Proyek
@@ -80,12 +82,13 @@ Struktur utama proyek saat ini:
 ```text
 perpustid/
 ├── public/
+├── prisma/
+├── python-qr/
 ├── src/
-│   └── app/
-│       ├── fonts/
-│       ├── globals.css
-│       ├── layout.tsx
-│       └── page.tsx
+│   ├── app/
+│   ├── components/
+│   ├── generated/
+│   └── lib/
 ├── package.json
 ├── tsconfig.json
 ├── README.md
@@ -96,9 +99,9 @@ Struktur dapat berkembang seiring penambahan fitur.
 
 ## Status Pengembangan
 
-**Tahap saat ini:** Persiapan proyek dan dokumentasi awal.
+**Tahap saat ini:** Pengembangan fitur utama aplikasi.
 
-Fitur aplikasi, konfigurasi database, autentikasi, dan integrasi QR Code akan dikembangkan secara bertahap.
+Fitur utama anggota dan petugas telah dikembangkan, termasuk pengelolaan buku, proses peminjaman dan pengembalian, integrasi QR Code, serta laporan transaksi.
 
 ## Lisensi
 
