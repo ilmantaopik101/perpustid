@@ -193,6 +193,14 @@ export default async function PetugasDashboardPage() {
               title="Pengembalian Buku"
               description="Kelola transaksi buku yang dikembalikan."
             />
+
+            {/* Menu Laporan Transaksi */}
+            <MenuCard
+              href="/petugas/laporan"
+              icon="📊"
+              title="Laporan Transaksi"
+              description="Lihat rekap peminjaman dan pengembalian berdasarkan periode."
+            />
           </div>
         </section>
 
