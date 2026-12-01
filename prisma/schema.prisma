@@ -22,6 +22,7 @@ model Anggota {
   nomorAnggota   String?     @unique @map("nomor_anggota") @db.VarChar(30)
   email          String      @unique @db.VarChar(191)
   password       String      @db.VarChar(255)
+  qrToken String? @unique @map("qr_token") @db.VarChar(64)
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
   peminjaman     Peminjaman[]
@@ -61,4 +62,15 @@ model Peminjaman {
   @@index([bukuId])
   @@index([status])
   @@map("peminjaman")
+}
+
+model Petugas {
+  id        Int      @id @default(autoincrement())
+  nama      String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(191)
+  password  String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("petugas")
 }

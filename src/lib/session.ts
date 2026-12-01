@@ -1,3 +1,4 @@
+
 import "server-only";
 
 import { SignJWT, jwtVerify } from "jose";
@@ -11,8 +12,21 @@ if (!secretKey) {
 
 const encodedKey = new TextEncoder().encode(secretKey);
 
-const COOKIE_NAME = "perpustid_session";
+const MEMBER_COOKIE_NAME = "perpustid_session";
+const STAFF_COOKIE_NAME = "perpustid_petugas_session";
+
 const SESSION_DURATION = 60 * 60 * 24 * 7;
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+};
+
+// ===============================
+// SESSION ANGGOTA
+// ===============================
 
 export async function createSession(anggotaId: number) {
   const expiresAt = new Date(
@@ -27,18 +41,15 @@ export async function createSession(anggotaId: number) {
 
   const cookieStore = await cookies();
 
-  cookieStore.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+  cookieStore.set(MEMBER_COOKIE_NAME, token, {
+    ...cookieOptions,
     expires: expiresAt,
   });
 }
 
 export async function getSession() {
   const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const token = cookieStore.get(MEMBER_COOKIE_NAME)?.value;
 
   if (!token) {
     return null;
@@ -68,11 +79,71 @@ export async function getSession() {
 export async function deleteSession() {
   const cookieStore = await cookies();
 
-  cookieStore.set(COOKIE_NAME, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+  cookieStore.set(MEMBER_COOKIE_NAME, "", {
+    ...cookieOptions,
+    expires: new Date(0),
+  });
+}
+
+// ===============================
+// SESSION PETUGAS
+// ===============================
+
+export async function createPetugasSession(
+  petugasId: number
+) {
+  const expiresAt = new Date(
+    Date.now() + SESSION_DURATION * 1000
+  );
+
+  const token = await new SignJWT({ petugasId })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(expiresAt)
+    .sign(encodedKey);
+
+  const cookieStore = await cookies();
+
+  cookieStore.set(STAFF_COOKIE_NAME, token, {
+    ...cookieOptions,
+    expires: expiresAt,
+  });
+}
+
+export async function getPetugasSession() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(STAFF_COOKIE_NAME)?.value;
+
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const { payload } = await jwtVerify(token, encodedKey, {
+      algorithms: ["HS256"],
+    });
+
+    if (
+      typeof payload.petugasId !== "number" ||
+      !Number.isInteger(payload.petugasId) ||
+      payload.petugasId <= 0
+    ) {
+      return null;
+    }
+
+    return {
+      petugasId: payload.petugasId,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function deletePetugasSession() {
+  const cookieStore = await cookies();
+
+  cookieStore.set(STAFF_COOKIE_NAME, "", {
+    ...cookieOptions,
     expires: new Date(0),
   });
 }
