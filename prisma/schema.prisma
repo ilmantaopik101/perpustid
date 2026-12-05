@@ -1,6 +1,8 @@
+
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider      = "prisma-client"
+  output        = "../src/generated/prisma"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -17,47 +19,47 @@ enum StatusPeminjaman {
 }
 
 model Anggota {
-  id             Int          @id @default(autoincrement())
-  nama           String       @db.VarChar(100)
-  nomorAnggota   String?      @unique @map("nomor_anggota") @db.VarChar(30)
-  email          String       @unique @db.VarChar(191)
-  password       String       @db.VarChar(255)
-  qrToken        String?      @unique @map("qr_token") @db.VarChar(64)
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
-  peminjaman     Peminjaman[]
-  notifikasi     Notifikasi[]
+  id           Int          @id @default(autoincrement())
+  nama         String       @db.VarChar(100)
+  nomorAnggota String?      @unique @map("nomor_anggota") @db.VarChar(30)
+  email        String       @unique @db.VarChar(191)
+  password     String       @db.VarChar(255)
+  qrToken      String?      @unique @map("qr_token") @db.VarChar(64)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  peminjaman   Peminjaman[]
+  notifikasi   Notifikasi[]
 
   @@map("anggota")
 }
 
 model Buku {
-  id             Int         @id @default(autoincrement())
-  isbn           String?     @unique @db.VarChar(20)
-  judul          String      @db.VarChar(200)
-  penulis        String      @db.VarChar(150)
-  penerbit       String?     @db.VarChar(150)
-  tahunTerbit    Int?
-  stok           Int         @default(0)
-  createdAt      DateTime    @default(now()) @map("created_at")
-  updatedAt      DateTime    @updatedAt @map("updated_at")
-  peminjaman     Peminjaman[]
+  id          Int          @id @default(autoincrement())
+  isbn        String?      @unique @db.VarChar(20)
+  judul       String       @db.VarChar(200)
+  penulis     String       @db.VarChar(150)
+  penerbit    String?      @db.VarChar(150)
+  tahunTerbit Int?
+  stok        Int          @default(0)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  peminjaman  Peminjaman[]
 
   @@map("buku")
 }
 
 model Peminjaman {
-  id             Int               @id @default(autoincrement())
-  anggotaId      Int               @map("anggota_id")
-  bukuId         Int               @map("buku_id")
-  tanggalAjukan  DateTime          @default(now()) @map("tanggal_ajukan")
-  tanggalPinjam  DateTime?         @map("tanggal_pinjam")
-  tanggalJatuhTempo DateTime?      @map("tanggal_jatuh_tempo")
-  tanggalKembali DateTime?         @map("tanggal_kembali")
-  status         StatusPeminjaman  @default(MENUNGGU_VERIFIKASI)
-  catatanPetugas String?           @db.VarChar(500) @map("catatan_petugas")
-  anggota        Anggota           @relation(fields: [anggotaId], references: [id])
-  buku           Buku              @relation(fields: [bukuId], references: [id])
+  id                Int              @id @default(autoincrement())
+  anggotaId         Int              @map("anggota_id")
+  bukuId            Int              @map("buku_id")
+  tanggalAjukan     DateTime         @default(now()) @map("tanggal_ajukan")
+  tanggalPinjam     DateTime?        @map("tanggal_pinjam")
+  tanggalJatuhTempo DateTime?        @map("tanggal_jatuh_tempo")
+  tanggalKembali    DateTime?        @map("tanggal_kembali")
+  status            StatusPeminjaman @default(MENUNGGU_VERIFIKASI)
+  catatanPetugas    String?          @db.VarChar(500) @map("catatan_petugas")
+  anggota           Anggota          @relation(fields: [anggotaId], references: [id])
+  buku              Buku             @relation(fields: [bukuId], references: [id])
 
   @@index([anggotaId])
   @@index([bukuId])
@@ -84,7 +86,7 @@ model Notifikasi {
   dibaca    Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
 
-  anggota   Anggota  @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+  anggota Anggota @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
 
   @@index([anggotaId])
   @@index([anggotaId, dibaca])
