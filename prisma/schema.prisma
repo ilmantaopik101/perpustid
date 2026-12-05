@@ -17,15 +17,16 @@ enum StatusPeminjaman {
 }
 
 model Anggota {
-  id             Int         @id @default(autoincrement())
-  nama           String      @db.VarChar(100)
-  nomorAnggota   String?     @unique @map("nomor_anggota") @db.VarChar(30)
-  email          String      @unique @db.VarChar(191)
-  password       String      @db.VarChar(255)
-  qrToken String? @unique @map("qr_token") @db.VarChar(64)
-  createdAt      DateTime    @default(now()) @map("created_at")
-  updatedAt      DateTime    @updatedAt @map("updated_at")
+  id             Int          @id @default(autoincrement())
+  nama           String       @db.VarChar(100)
+  nomorAnggota   String?      @unique @map("nomor_anggota") @db.VarChar(30)
+  email          String       @unique @db.VarChar(191)
+  password       String       @db.VarChar(255)
+  qrToken        String?      @unique @map("qr_token") @db.VarChar(64)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
   peminjaman     Peminjaman[]
+  notifikasi     Notifikasi[]
 
   @@map("anggota")
 }
@@ -73,4 +74,19 @@ model Petugas {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("petugas")
+}
+
+model Notifikasi {
+  id        Int      @id @default(autoincrement())
+  anggotaId Int      @map("anggota_id")
+  judul     String   @db.VarChar(150)
+  pesan     String   @db.VarChar(500)
+  dibaca    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  anggota   Anggota  @relation(fields: [anggotaId], references: [id], onDelete: Cascade)
+
+  @@index([anggotaId])
+  @@index([anggotaId, dibaca])
+  @@map("notifikasi")
 }

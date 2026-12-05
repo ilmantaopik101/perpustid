@@ -17,11 +17,17 @@ export async function GET() {
   try {
     const data = await prisma.peminjaman.findMany({
       where: {
-        status: StatusPeminjaman.MENUNGGU_VERIFIKASI,
+        status: {
+          in: [
+            StatusPeminjaman.MENUNGGU_VERIFIKASI,
+            StatusPeminjaman.DISETUJUI,
+          ],
+        },
       },
       include: {
         anggota: {
           select: {
+            id: true,
             nama: true,
             nomorAnggota: true,
             email: true,
@@ -41,7 +47,9 @@ export async function GET() {
     });
 
     return NextResponse.json(data);
-  } catch {
+  } catch (error) {
+    console.error("GET verifikasi error:", error);
+
     return NextResponse.json(
       { message: "Gagal mengambil pengajuan peminjaman." },
       { status: 500 }
@@ -64,6 +72,8 @@ export async function PATCH(request: NextRequest) {
 
     const id = Number(body.id);
     const action = body.action;
+    const token = body.qrToken;
+
     const catatanPetugas = String(
       body.catatanPetugas ?? ""
     ).trim();
@@ -75,9 +85,21 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    if (!["setujui", "tolak"].includes(action)) {
+    if (
+      !["setujui", "tolak", "serahkan"].includes(action)
+    ) {
       return NextResponse.json(
-        { message: "Aksi verifikasi tidak valid." },
+        { message: "Aksi peminjaman tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      typeof token !== "string" ||
+      !/^[a-f0-9]{64}$/i.test(token)
+    ) {
+      return NextResponse.json(
+        { message: "QR anggota harus dipindai terlebih dahulu." },
         { status: 400 }
       );
     }
@@ -90,12 +112,27 @@ export async function PATCH(request: NextRequest) {
     }
 
     await prisma.$transaction(async (tx) => {
+      // Cocokkan token QR dengan anggota di database.
+      const anggota = await tx.anggota.findUnique({
+        where: {
+          qrToken: token,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!anggota) {
+        throw new Error("QR_NOT_FOUND");
+      }
+
       const peminjaman = await tx.peminjaman.findUnique({
         where: { id },
         include: {
           buku: {
             select: {
               id: true,
+              judul: true,
               stok: true,
             },
           },
@@ -106,15 +143,87 @@ export async function PATCH(request: NextRequest) {
         throw new Error("PEMINJAMAN_NOT_FOUND");
       }
 
-      if (
-        peminjaman.status !==
-        StatusPeminjaman.MENUNGGU_VERIFIKASI
-      ) {
-        throw new Error("PEMINJAMAN_ALREADY_PROCESSED");
+      // Pastikan QR milik anggota yang mengajukan.
+      if (peminjaman.anggotaId !== anggota.id) {
+        throw new Error("ANGGOTA_TIDAK_COCOK");
       }
 
       if (action === "setujui") {
-        // Kurangi stok hanya jika stok masih tersedia.
+        if (
+          peminjaman.status !==
+          StatusPeminjaman.MENUNGGU_VERIFIKASI
+        ) {
+          throw new Error("PEMINJAMAN_ALREADY_PROCESSED");
+        }
+
+        if (peminjaman.buku.stok <= 0) {
+          throw new Error("STOK_HABIS");
+        }
+
+        const updated = await tx.peminjaman.updateMany({
+          where: {
+            id,
+            anggotaId: anggota.id,
+            status: StatusPeminjaman.MENUNGGU_VERIFIKASI,
+          },
+          data: {
+            status: StatusPeminjaman.DISETUJUI,
+            catatanPetugas: catatanPetugas || null,
+          },
+        });
+
+        if (updated.count === 0) {
+          throw new Error("PEMINJAMAN_ALREADY_PROCESSED");
+        }
+
+        // Buat notifikasi setelah pengajuan berhasil disetujui.
+        await tx.notifikasi.create({
+          data: {
+            anggotaId: anggota.id,
+            judul: "Pengajuan Peminjaman Disetujui",
+            pesan: `Pengajuan peminjaman buku "${peminjaman.buku.judul}" telah disetujui. Silakan datang ke perpustakaan untuk mengambil buku.`,
+          },
+        });
+      } else if (action === "tolak") {
+        if (
+          peminjaman.status !==
+          StatusPeminjaman.MENUNGGU_VERIFIKASI
+        ) {
+          throw new Error("PEMINJAMAN_ALREADY_PROCESSED");
+        }
+
+        const updated = await tx.peminjaman.updateMany({
+          where: {
+            id,
+            anggotaId: anggota.id,
+            status: StatusPeminjaman.MENUNGGU_VERIFIKASI,
+          },
+          data: {
+            status: StatusPeminjaman.DITOLAK,
+            catatanPetugas: catatanPetugas || null,
+          },
+        });
+
+        if (updated.count === 0) {
+          throw new Error("PEMINJAMAN_ALREADY_PROCESSED");
+        }
+
+        // Buat notifikasi setelah pengajuan berhasil ditolak.
+        await tx.notifikasi.create({
+          data: {
+            anggotaId: anggota.id,
+            judul: "Pengajuan Peminjaman Ditolak",
+            pesan: `Pengajuan peminjaman buku "${peminjaman.buku.judul}" tidak disetujui.${catatanPetugas ? ` Catatan petugas: ${catatanPetugas}` : ""}`,
+          },
+        });
+      } else if (action === "serahkan") {
+        if (
+          peminjaman.status !== StatusPeminjaman.DISETUJUI
+        ) {
+          throw new Error("BELUM_DISETUJUI");
+        }
+
+        // Kurangi stok hanya ketika buku benar-benar diserahkan.
         const stokUpdated = await tx.buku.updateMany({
           where: {
             id: peminjaman.buku.id,
@@ -133,84 +242,95 @@ export async function PATCH(request: NextRequest) {
           throw new Error("STOK_HABIS");
         }
 
-        const peminjamanUpdated =
-          await tx.peminjaman.updateMany({
-            where: {
-              id,
-              status:
-                StatusPeminjaman.MENUNGGU_VERIFIKASI,
-            },
-            data: {
-              status: StatusPeminjaman.DISETUJUI,
-              tanggalPinjam: new Date(),
-              catatanPetugas:
-                catatanPetugas || null,
-            },
-          });
+        const updated = await tx.peminjaman.updateMany({
+          where: {
+            id,
+            anggotaId: anggota.id,
+            status: StatusPeminjaman.DISETUJUI,
+          },
+          data: {
+            status: StatusPeminjaman.DIPINJAM,
+            tanggalPinjam: new Date(),
+          },
+        });
 
-        if (peminjamanUpdated.count === 0) {
+        if (updated.count === 0) {
           throw new Error("PEMINJAMAN_ALREADY_PROCESSED");
         }
-      } else {
-        const peminjamanUpdated =
-          await tx.peminjaman.updateMany({
-            where: {
-              id,
-              status:
-                StatusPeminjaman.MENUNGGU_VERIFIKASI,
-            },
-            data: {
-              status: StatusPeminjaman.DITOLAK,
-              catatanPetugas:
-                catatanPetugas || null,
-            },
-          });
 
-        if (peminjamanUpdated.count === 0) {
-          throw new Error("PEMINJAMAN_ALREADY_PROCESSED");
-        }
+        // Buat notifikasi setelah buku berhasil diserahkan.
+        await tx.notifikasi.create({
+          data: {
+            anggotaId: anggota.id,
+            judul: "Buku Berhasil Diserahkan",
+            pesan: `Buku "${peminjaman.buku.judul}" telah diserahkan kepada Anda. Selamat membaca!`,
+          },
+        });
       }
     });
 
+    const messages = {
+      setujui: "Pengajuan berhasil disetujui. Menunggu penyerahan buku.",
+      tolak: "Pengajuan berhasil ditolak.",
+      serahkan:
+        "Buku berhasil diserahkan kepada anggota. Stok telah diperbarui.",
+    };
+
     return NextResponse.json({
-      message:
-        action === "setujui"
-          ? "Pengajuan berhasil disetujui. Stok buku telah diperbarui."
-          : "Pengajuan berhasil ditolak.",
+      message: messages[action as keyof typeof messages],
     });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "";
 
-    if (message === "PEMINJAMAN_NOT_FOUND") {
+    const errors: Record<
+      string,
+      { message: string; status: number }
+    > = {
+      QR_NOT_FOUND: {
+        message: "QR anggota tidak ditemukan.",
+        status: 404,
+      },
+      PEMINJAMAN_NOT_FOUND: {
+        message: "Pengajuan peminjaman tidak ditemukan.",
+        status: 404,
+      },
+      ANGGOTA_TIDAK_COCOK: {
+        message:
+          "Identitas QR tidak cocok dengan anggota yang mengajukan peminjaman.",
+        status: 403,
+      },
+      PEMINJAMAN_ALREADY_PROCESSED: {
+        message: "Pengajuan ini sudah diproses sebelumnya.",
+        status: 409,
+      },
+      STOK_HABIS: {
+        message: "Stok buku sudah habis.",
+        status: 409,
+      },
+      BELUM_DISETUJUI: {
+        message:
+          "Pengajuan harus disetujui sebelum buku diserahkan.",
+        status: 409,
+      },
+    };
+
+    const result = errors[message];
+
+    if (result) {
       return NextResponse.json(
-        { message: "Pengajuan peminjaman tidak ditemukan." },
-        { status: 404 }
+        { message: result.message },
+        { status: result.status }
       );
     }
 
-    if (message === "PEMINJAMAN_ALREADY_PROCESSED") {
-      return NextResponse.json(
-        {
-          message:
-            "Pengajuan ini sudah diproses sebelumnya.",
-        },
-        { status: 409 }
-      );
-    }
-
-    if (message === "STOK_HABIS") {
-      return NextResponse.json(
-        {
-          message:
-            "Stok buku sudah habis. Pengajuan tidak dapat disetujui.",
-        },
-        { status: 409 }
-      );
-    }
+    console.error("PATCH verifikasi error:", error);
 
     return NextResponse.json(
-      { message: "Terjadi kesalahan saat memproses pengajuan." },
+      {
+        message:
+          "Terjadi kesalahan saat memproses peminjaman.",
+      },
       { status: 500 }
     );
   }

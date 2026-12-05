@@ -23,10 +23,15 @@ export type HasilScanAnggota = {
 };
 
 type QRScannerProps = {
-  onMemberFound?: (anggota: HasilScanAnggota) => void;
+  onScanStart?: () => void;
+  onMemberFound?: (
+    anggota: HasilScanAnggota,
+    qrToken: string
+  ) => void;
 };
 
 export default function QRScanner({
+  onScanStart,
   onMemberFound,
 }: QRScannerProps) {
   const [loading, setLoading] = useState(false);
@@ -34,10 +39,11 @@ export default function QRScanner({
   const [anggota, setAnggota] =
     useState<HasilScanAnggota | null>(null);
 
-  async function handleScan() {
-    setLoading(true);
-    setMessage("");
-    setAnggota(null);
+async function handleScan() {
+  onScanStart?.();
+  setLoading(true);
+  setMessage("");
+  setAnggota(null);
 
     try {
       const scanResponse = await fetch(
@@ -62,6 +68,8 @@ export default function QRScanner({
         return;
       }
 
+      const qrToken = scanResult.payload;
+
       const memberResponse = await fetch(
         "/api/petugas/scan-qr",
         {
@@ -70,7 +78,7 @@ export default function QRScanner({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            token: scanResult.payload,
+            token: qrToken,
           }),
         }
       );
@@ -87,7 +95,10 @@ export default function QRScanner({
       setAnggota(memberResult.anggota);
       setMessage("QR anggota berhasil dikenali.");
 
-      onMemberFound?.(memberResult.anggota);
+      onMemberFound?.(
+        memberResult.anggota,
+        qrToken
+      );
     } catch (error) {
       setMessage(
         error instanceof Error

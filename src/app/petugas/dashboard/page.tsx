@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPetugasSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { logoutPetugas } from "./actions";
 
 export default async function PetugasDashboardPage() {
   const session = await getPetugasSession();
@@ -89,14 +90,25 @@ export default async function PetugasDashboardPage() {
             </div>
           </Link>
 
-          <div className="text-right">
-            <p className="text-sm font-bold">
-              {petugas.nama}
-            </p>
-            <p className="text-xs text-[#14213d]/55">
-              Petugas Perpustakaan
-            </p>
-          </div>
+          <div className="flex items-center gap-4">
+  <div className="text-right">
+    <p className="text-sm font-bold">
+      {petugas.nama}
+    </p>
+    <p className="text-xs text-[#14213d]/55">
+      Petugas Perpustakaan
+    </p>
+  </div>
+
+  <form action={logoutPetugas}>
+    <button
+      type="submit"
+      className="rounded-xl bg-[#14213d] px-4 py-2.5 text-sm font-semibold text-[#f4ede0] transition hover:bg-[#ff6b5b] hover:text-white"
+    >
+      Logout
+    </button>
+  </form>
+</div>
         </div>
       </nav>
 

@@ -3,13 +3,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import QRScanner from "@/components/petugas/QRScanner";
+import QRScanner, {
+  HasilScanAnggota,
+} from "@/components/petugas/QRScanner";
 
 type Pengajuan = {
   id: number;
   tanggalAjukan: string;
   status: string;
   anggota: {
+    id: number;
     nama: string;
     nomorAnggota: string | null;
     email: string;
@@ -21,6 +24,8 @@ type Pengajuan = {
   };
 };
 
+type Action = "setujui" | "tolak" | "serahkan";
+
 export default function VerifikasiPage() {
   const [data, setData] = useState<Pengajuan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +34,10 @@ export default function VerifikasiPage() {
   );
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const [anggotaTerpilih, setAnggotaTerpilih] =
+    useState<HasilScanAnggota | null>(null);
+  const [qrToken, setQrToken] = useState<string | null>(null);
 
   async function loadPengajuan() {
     setLoading(true);
@@ -60,24 +69,70 @@ export default function VerifikasiPage() {
     loadPengajuan();
   }, []);
 
+  function handleScanStart() {
+    setAnggotaTerpilih(null);
+    setQrToken(null);
+    setError("");
+    setSuccess("");
+  }
+
+  function handleMemberFound(
+    anggota: HasilScanAnggota,
+    token: string
+  ) {
+    setAnggotaTerpilih(anggota);
+    setQrToken(token);
+    setError("");
+    setSuccess(
+      `Identitas ${anggota.nama} berhasil dicocokkan.`
+    );
+  }
+
   async function handleVerifikasi(
     item: Pengajuan,
-    action: "setujui" | "tolak"
+    action: Action
   ) {
-    if (action === "setujui" && item.buku.stok <= 0) {
+    if (!anggotaTerpilih || !qrToken) {
+      setError("Silakan scan QR anggota terlebih dahulu.");
+      return;
+    }
+
+    if (item.anggota.id !== anggotaTerpilih.id) {
       setError(
-        "Stok buku habis. Pengajuan tidak dapat disetujui."
+        "QR anggota tidak cocok dengan pemilik pengajuan ini."
       );
       return;
     }
 
-    const confirmed = window.confirm(
-      action === "setujui"
-        ? `Setujui peminjaman buku "${item.buku.judul}" untuk ${item.anggota.nama}?`
-        : `Tolak pengajuan peminjaman buku "${item.buku.judul}" dari ${item.anggota.nama}?`
-    );
+    if (
+      (action === "setujui" || action === "serahkan") &&
+      item.buku.stok <= 0
+    ) {
+      setError(
+        "Stok buku habis. Proses tidak dapat dilanjutkan."
+      );
+      return;
+    }
 
-    if (!confirmed) return;
+    let confirmationMessage = "";
+
+    if (action === "setujui") {
+      confirmationMessage =
+        `Setujui pengajuan buku "${item.buku.judul}" ` +
+        `untuk ${item.anggota.nama}?`;
+    } else if (action === "tolak") {
+      confirmationMessage =
+        `Tolak pengajuan buku "${item.buku.judul}" ` +
+        `dari ${item.anggota.nama}?`;
+    } else {
+      confirmationMessage =
+        `Konfirmasi bahwa buku "${item.buku.judul}" ` +
+        `sudah diserahkan kepada ${item.anggota.nama}?`;
+    }
+
+    if (!window.confirm(confirmationMessage)) {
+      return;
+    }
 
     let catatanPetugas = "";
 
@@ -109,6 +164,7 @@ export default function VerifikasiPage() {
             id: item.id,
             action,
             catatanPetugas,
+            qrToken,
           }),
         }
       );
@@ -134,6 +190,14 @@ export default function VerifikasiPage() {
     }
   }
 
+  const jumlahMenunggu = data.filter(
+    (item) => item.status === "MENUNGGU_VERIFIKASI"
+  ).length;
+
+  const jumlahDisetujui = data.filter(
+    (item) => item.status === "DISETUJUI"
+  ).length;
+
   return (
     <main className="min-h-screen bg-[#f4ede0] px-4 py-8 text-[#14213d] sm:px-8">
       <div className="mx-auto max-w-7xl">
@@ -153,17 +217,29 @@ export default function VerifikasiPage() {
               </h1>
 
               <p className="mt-2 text-sm text-[#14213d]/60">
-                Periksa dan proses pengajuan peminjaman anggota.
+                Cocokkan identitas anggota sebelum memproses
+                pengajuan dan menyerahkan buku.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white px-5 py-4 shadow-sm">
-              <p className="text-sm text-[#14213d]/60">
-                Menunggu Verifikasi
-              </p>
-              <p className="text-2xl font-bold">
-                {data.length}
-              </p>
+            <div className="flex flex-wrap gap-3">
+              <div className="rounded-2xl bg-white px-5 py-4 shadow-sm">
+                <p className="text-sm text-[#14213d]/60">
+                  Menunggu Verifikasi
+                </p>
+                <p className="text-2xl font-bold">
+                  {jumlahMenunggu}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white px-5 py-4 shadow-sm">
+                <p className="text-sm text-[#14213d]/60">
+                  Menunggu Penyerahan
+                </p>
+                <p className="text-2xl font-bold">
+                  {jumlahDisetujui}
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -175,12 +251,33 @@ export default function VerifikasiPage() {
               Scan QR Anggota
             </h2>
             <p className="mt-1 text-sm text-[#14213d]/60">
-              Pindai QR Code pada kartu anggota untuk melihat
-              informasi anggota dan transaksi peminjaman.
+              Pindai QR Code pada kartu anggota. Pengajuan
+              hanya dapat diproses jika identitasnya cocok.
             </p>
           </div>
 
-          <QRScanner />
+          <QRScanner
+            onScanStart={handleScanStart}
+            onMemberFound={handleMemberFound}
+          />
+
+          {anggotaTerpilih && (
+            <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
+                Identitas berhasil dicocokkan
+              </p>
+              <p className="mt-1 font-bold text-blue-900">
+                {anggotaTerpilih.nama}
+              </p>
+              <p className="mt-1 text-sm text-blue-800">
+                Nomor Anggota:{" "}
+                {anggotaTerpilih.nomorAnggota ?? "-"}
+              </p>
+              <p className="text-sm text-blue-800">
+                Email: {anggotaTerpilih.email}
+              </p>
+            </div>
+          )}
         </section>
 
         {/* Notification */}
@@ -202,7 +299,8 @@ export default function VerifikasiPage() {
             Daftar Pengajuan
           </h2>
           <p className="mt-1 text-sm text-[#14213d]/60">
-            Pengajuan yang membutuhkan verifikasi petugas.
+            Pengajuan menunggu verifikasi dan buku yang
+            menunggu penyerahan kepada anggota.
           </p>
         </div>
 
@@ -217,124 +315,188 @@ export default function VerifikasiPage() {
               Tidak Ada Pengajuan
             </h2>
             <p className="mt-2 text-sm text-[#14213d]/60">
-              Semua pengajuan peminjaman sudah diproses.
+              Tidak ada pengajuan yang menunggu verifikasi
+              atau penyerahan buku.
             </p>
           </div>
         ) : (
           <div className="space-y-5">
-            {data.map((item) => (
-              <article
-                key={item.id}
-                className="rounded-2xl border border-[#14213d]/10 bg-white p-5 shadow-sm sm:p-6"
-              >
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#14213d]/40">
-                      Pengajuan #{item.id}
-                    </p>
+            {data.map((item) => {
+              const isMatched =
+                anggotaTerpilih?.id === item.anggota.id &&
+                Boolean(qrToken);
 
-                    <h3 className="mt-1 text-xl font-bold">
-                      {item.buku.judul}
-                    </h3>
+              const isPending =
+                item.status === "MENUNGGU_VERIFIKASI";
 
-                    <p className="mt-1 text-sm text-[#14213d]/60">
-                      {item.buku.penulis}
-                    </p>
-                  </div>
+              const isApproved =
+                item.status === "DISETUJUI";
 
-                  <span className="rounded-full bg-[#ff6b5b]/10 px-3 py-1.5 text-xs font-semibold text-[#d94e40]">
-                    Menunggu Verifikasi
-                  </span>
-                </div>
+              return (
+                <article
+                  key={item.id}
+                  className="rounded-2xl border border-[#14213d]/10 bg-white p-5 shadow-sm sm:p-6"
+                >
+                  <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#14213d]/40">
+                        Pengajuan #{item.id}
+                      </p>
 
-                <div className="grid gap-4 rounded-xl bg-[#f4ede0]/60 p-4 sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs text-[#14213d]/50">
-                      Nama Anggota
-                    </p>
-                    <p className="mt-1 font-semibold">
-                      {item.anggota.nama}
-                    </p>
-                  </div>
+                      <h3 className="mt-1 text-xl font-bold">
+                        {item.buku.judul}
+                      </h3>
 
-                  <div>
-                    <p className="text-xs text-[#14213d]/50">
-                      Nomor Anggota
-                    </p>
-                    <p className="mt-1 font-semibold">
-                      {item.anggota.nomorAnggota ?? "-"}
-                    </p>
-                  </div>
+                      <p className="mt-1 text-sm text-[#14213d]/60">
+                        {item.buku.penulis}
+                      </p>
+                    </div>
 
-                  <div>
-                    <p className="text-xs text-[#14213d]/50">
-                      Email
-                    </p>
-                    <p className="mt-1 break-all font-medium">
-                      {item.anggota.email}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-[#14213d]/50">
-                      Tanggal Pengajuan
-                    </p>
-                    <p className="mt-1 font-medium">
-                      {new Date(
-                        item.tanggalAjukan
-                      ).toLocaleString("id-ID", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-[#14213d]/50">
-                      Stok Tersedia
-                    </p>
-                    <p
-                      className={`mt-1 font-semibold ${
-                        item.buku.stok > 0
-                          ? "text-[#14213d]"
-                          : "text-[#d94e40]"
+                    <span
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                        isPending
+                          ? "bg-[#ff6b5b]/10 text-[#d94e40]"
+                          : "bg-blue-100 text-blue-800"
                       }`}
                     >
-                      {item.buku.stok} buku
-                    </p>
+                      {isPending
+                        ? "Menunggu Verifikasi"
+                        : "Disetujui - Menunggu Penyerahan"}
+                    </span>
                   </div>
-                </div>
 
-                <div className="mt-5 flex flex-wrap justify-end gap-3">
-                  <button
-                    type="button"
-                    disabled={processingId === item.id}
-                    onClick={() =>
-                      handleVerifikasi(item, "tolak")
-                    }
-                    className="rounded-xl border border-[#ff6b5b]/30 px-5 py-3 text-sm font-semibold text-[#d94e40] transition hover:bg-[#ff6b5b]/10 disabled:opacity-50"
-                  >
-                    Tolak
-                  </button>
+                  <div className="grid gap-4 rounded-xl bg-[#f4ede0]/60 p-4 sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs text-[#14213d]/50">
+                        Nama Anggota
+                      </p>
+                      <p className="mt-1 font-semibold">
+                        {item.anggota.nama}
+                      </p>
+                    </div>
 
-                  <button
-                    type="button"
-                    disabled={
-                      processingId === item.id ||
-                      item.buku.stok <= 0
-                    }
-                    onClick={() =>
-                      handleVerifikasi(item, "setujui")
-                    }
-                    className="rounded-xl bg-[#14213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24395f] disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {processingId === item.id
-                      ? "Memproses..."
-                      : "Setujui"}
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <div>
+                      <p className="text-xs text-[#14213d]/50">
+                        Nomor Anggota
+                      </p>
+                      <p className="mt-1 font-semibold">
+                        {item.anggota.nomorAnggota ?? "-"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#14213d]/50">
+                        Email
+                      </p>
+                      <p className="mt-1 break-all font-medium">
+                        {item.anggota.email}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#14213d]/50">
+                        Tanggal Pengajuan
+                      </p>
+                      <p className="mt-1 font-medium">
+                        {new Date(
+                          item.tanggalAjukan
+                        ).toLocaleString("id-ID", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#14213d]/50">
+                        Stok Tersedia
+                      </p>
+                      <p
+                        className={`mt-1 font-semibold ${
+                          item.buku.stok > 0
+                            ? "text-[#14213d]"
+                            : "text-[#d94e40]"
+                        }`}
+                      >
+                        {item.buku.stok} buku
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5">
+                    {!isMatched && (
+                      <p className="mb-3 rounded-lg bg-[#f4ede0] px-4 py-3 text-sm text-[#14213d]/70">
+                        Scan QR anggota{" "}
+                        <strong>{item.anggota.nama}</strong>{" "}
+                        untuk mengaktifkan tindakan pada pengajuan ini.
+                      </p>
+                    )}
+
+                    {isMatched && (
+                      <p className="mb-3 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                        QR cocok dengan pemilik pengajuan ini.
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap justify-end gap-3">
+                      {isPending && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={
+                              !isMatched ||
+                              processingId === item.id
+                            }
+                            onClick={() =>
+                              handleVerifikasi(item, "tolak")
+                            }
+                            className="rounded-xl border border-[#ff6b5b]/30 px-5 py-3 text-sm font-semibold text-[#d94e40] transition hover:bg-[#ff6b5b]/10 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Tolak
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={
+                              !isMatched ||
+                              processingId === item.id ||
+                              item.buku.stok <= 0
+                            }
+                            onClick={() =>
+                              handleVerifikasi(item, "setujui")
+                            }
+                            className="rounded-xl bg-[#14213d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#24395f] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {processingId === item.id
+                              ? "Memproses..."
+                              : "Setujui"}
+                          </button>
+                        </>
+                      )}
+
+                      {isApproved && (
+                        <button
+                          type="button"
+                          disabled={
+                            !isMatched ||
+                            processingId === item.id ||
+                            item.buku.stok <= 0
+                          }
+                          onClick={() =>
+                            handleVerifikasi(item, "serahkan")
+                          }
+                          className="rounded-xl bg-[#ff6b5b] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {processingId === item.id
+                            ? "Memproses..."
+                            : "Serahkan Buku"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

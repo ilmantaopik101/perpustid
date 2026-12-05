@@ -4,6 +4,8 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import LogoutButton from "@/components/LogoutButton";
 import Reveal from "@/components/Reveal";
+import NotificationDropdown from "@/components/NotificationDropdown";
+import Image from "next/image";
 
 const mostReadBooks = [
   {
@@ -89,35 +91,39 @@ export default async function DashboardPage() {
     orderBy: {
       tanggalAjukan: "desc",
     },
-    take: 3,
   });
 
   // Konfigurasi tampilan status peminjaman.
-  const statusPeminjaman: Record<
-    string,
-    { label: string; color: string }
-  > = {
-    MENUNGGU_VERIFIKASI: {
-      label: "Menunggu Verifikasi",
-      color: "text-[#ffb18a] bg-[#ff6b5b]/10",
-    },
-    DISETUJUI: {
-      label: "Disetujui",
-      color: "text-[#a9c7ce] bg-[#537b85]/15",
-    },
-    DITOLAK: {
-      label: "Ditolak",
-      color: "text-[#f4ede0]/70 bg-white/10",
-    },
-    DIPINJAM: {
-      label: "Dipinjam",
-      color: "text-[#ffb18a] bg-[#ff6b5b]/10",
-    },
-    DIKEMBALIKAN: {
-      label: "Dikembalikan",
-      color: "text-[#e7c98e] bg-[#b18b4d]/15",
-    },
-  };
+const statusPeminjaman: Record<
+  string,
+  { label: string; color: string; description?: string }
+> = {
+  MENUNGGU_VERIFIKASI: {
+    label: "Menunggu Verifikasi",
+    color: "text-[#ffb18a] bg-[#ff6b5b]/10",
+    description: "Pengajuan sedang menunggu pemeriksaan petugas.",
+  },
+  DISETUJUI: {
+    label: "Disetujui",
+    color: "text-[#a9c7ce] bg-[#537b85]/15",
+    description: "Pengajuan disetujui. Menunggu penyerahan buku oleh petugas.",
+  },
+  DITOLAK: {
+    label: "Ditolak",
+    color: "text-[#f4ede0]/70 bg-white/10",
+    description: "Pengajuan peminjaman tidak disetujui.",
+  },
+  DIPINJAM: {
+    label: "Dipinjam",
+    color: "text-[#ffb18a] bg-[#ff6b5b]/10",
+    description: "Buku sudah diserahkan dan sedang dalam masa peminjaman.",
+  },
+  DIKEMBALIKAN: {
+    label: "Dikembalikan",
+    color: "text-[#e7c98e] bg-[#b18b4d]/15",
+    description: "Buku sudah dikembalikan ke perpustakaan.",
+  },
+};
 
   return (
     <main className="min-h-screen scroll-smooth bg-[#0b1326] text-[#f4ede0]">
@@ -239,53 +245,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-end gap-1 sm:gap-2">
 
             {/* Notifications */}
-            <details className="group relative">
-              <summary
-                aria-label="Notifications"
-                className="relative flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl text-[#f4ede0]/75 transition hover:bg-white/5 hover:text-[#ff8a7d]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="h-5 w-5"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                >
-                  <path
-                    d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M10 21h4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#ff6b5b] ring-2 ring-[#101b32]" />
-              </summary>
-
-              <div className="invisible absolute right-0 top-full mt-3 w-64 translate-y-2 rounded-2xl border border-white/10 bg-[#14213d] p-5 opacity-0 shadow-2xl transition-all duration-200 group-open:visible group-open:translate-y-0 group-open:opacity-100">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold">
-                    Notifications
-                  </h3>
-
-                  <span className="rounded-full bg-[#ff6b5b]/15 px-2 py-1 text-[10px] text-[#ff8a7d]">
-                    New
-                  </span>
-                </div>
-
-                <div className="mt-4 rounded-xl bg-[#0b1326] p-4">
-                  <p className="text-sm font-semibold">
-                    No notifications yet
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-[#f4ede0]/45">
-                    Your library updates will appear here.
-                  </p>
-                </div>
-              </div>
-            </details>
+            <NotificationDropdown />
 
             {/* Page Menu */}
             <details className="group relative">
@@ -541,6 +501,23 @@ export default async function DashboardPage() {
                               year: "numeric",
                             }).format(item.tanggalAjukan)}
                           </p>
+                          
+                          {status.description && (
+  <p className="mt-2 text-xs leading-5 text-[#f4ede0]/55">
+    {status.description}
+  </p>
+)}
+
+{item.catatanPetugas && (
+  <div className="mt-3 rounded-lg border border-white/10 bg-white/5 p-3">
+    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#ff8a7d]">
+      Catatan Petugas
+    </p>
+    <p className="mt-1 text-xs leading-5 text-[#f4ede0]/75">
+      {item.catatanPetugas}
+    </p>
+  </div>
+)}
                         </div>
                       </div>
 
@@ -576,6 +553,7 @@ export default async function DashboardPage() {
           </div>
         </Reveal>
 
+       
         {/* Member Information */}
         <div className="grid gap-6 md:grid-cols-2">
           <Reveal>
@@ -589,9 +567,8 @@ export default async function DashboardPage() {
                   <h2 className="font-bold">
                     Member Information
                   </h2>
-
                   <p className="text-xs text-[#f4ede0]/40">
-                    Your account details
+                    Your membership details
                   </p>
                 </div>
               </div>
@@ -599,9 +576,8 @@ export default async function DashboardPage() {
               <div className="mt-6 space-y-5">
                 <div>
                   <p className="text-sm text-[#f4ede0]/40">
-                    Full Name
+                    Nama Anggota
                   </p>
-
                   <p className="mt-1 font-semibold">
                     {anggota.nama}
                   </p>
@@ -609,22 +585,35 @@ export default async function DashboardPage() {
 
                 <div className="border-t border-white/10 pt-4">
                   <p className="text-sm text-[#f4ede0]/40">
-                    Email Address
+                    Nomor Anggota
                   </p>
-
-                  <p className="mt-1 break-all font-semibold">
-                    {anggota.email}
+                  <p className="mt-1 font-semibold">
+                    {anggota.nomorAnggota ?? "Belum tersedia"}
                   </p>
                 </div>
 
-                <div className="border-t border-white/10 pt-4">
+                <div className="border-t border-white/10 pt-5">
                   <p className="text-sm text-[#f4ede0]/40">
-                    Membership Number
+                    QR Code Anggota
                   </p>
 
-                  <p className="mt-1 font-semibold">
-                    {anggota.nomorAnggota ?? "Not available yet"}
-                  </p>
+                  <div className="mt-4 flex flex-col items-center rounded-2xl bg-[#0b1326] p-5">
+                    <div className="rounded-xl bg-white p-3">
+                      <Image
+                        src="/api/anggota/qr"
+                        alt="QR Code anggota Perpustid"
+                        width={200}
+                        height={200}
+                        unoptimized
+                        className="h-auto w-[200px]"
+                      />
+                    </div>
+
+                    <p className="mt-4 text-center text-xs leading-5 text-[#f4ede0]/50">
+                      Tunjukkan QR Code ini kepada petugas
+                      untuk verifikasi peminjaman buku.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -641,7 +630,6 @@ export default async function DashboardPage() {
                   <h2 className="font-bold">
                     Library Services
                   </h2>
-
                   <p className="text-xs text-[#f4ede0]/40">
                     Explore the library
                   </p>
@@ -656,10 +644,7 @@ export default async function DashboardPage() {
                   <p className="font-semibold text-[#f4ede0] group-hover:text-[#ff8a7d]">
                     Browse Book Catalog
                   </p>
-
-                  <span className="text-[#ff6b5b]">
-                    →
-                  </span>
+                  <span className="text-[#ff6b5b]">→</span>
                 </div>
 
                 <p className="mt-2 text-sm text-[#f4ede0]/45">

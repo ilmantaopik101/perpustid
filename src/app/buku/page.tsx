@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -22,44 +23,44 @@ export default function KatalogBukuPage() {
   const [pesanError, setPesanError] = useState("");
   const [kataKunci, setKataKunci] = useState("");
 
-async function ajukanPeminjaman(bukuId: number) {
-  setBukuDiproses(bukuId);
-  setPesanAksi("");
-  setJenisPesan("");
+  async function ajukanPeminjaman(bukuId: number) {
+    setBukuDiproses(bukuId);
+    setPesanAksi("");
+    setJenisPesan("");
 
-  try {
-    const response = await fetch("/api/buku", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ bukuId }),
-    });
+    try {
+      const response = await fetch("/api/buku", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ bukuId }),
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (response.status === 401) {
-      window.location.href = "/login";
-      return;
-    }
+      if (response.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
 
-    if (!response.ok) {
+      if (!response.ok) {
+        setJenisPesan("error");
+        setPesanAksi(result.message || "Pengajuan gagal.");
+        return;
+      }
+
+      setJenisPesan("sukses");
+      setPesanAksi(
+        `Pengajuan buku "${result.data.buku.judul}" berhasil dikirim. Menunggu verifikasi petugas.`
+      );
+    } catch {
       setJenisPesan("error");
-      setPesanAksi(result.message || "Pengajuan gagal.");
-      return;
+      setPesanAksi("Tidak dapat terhubung ke server.");
+    } finally {
+      setBukuDiproses(null);
     }
-
-    setJenisPesan("sukses");
-    setPesanAksi(
-      `Pengajuan buku "${result.data.buku.judul}" berhasil dikirim. Menunggu verifikasi petugas.`
-    );
-  } catch {
-    setJenisPesan("error");
-    setPesanAksi("Tidak dapat terhubung ke server.");
-  } finally {
-    setBukuDiproses(null);
   }
-}
 
   useEffect(() => {
     async function ambilBuku() {
@@ -87,7 +88,7 @@ async function ajukanPeminjaman(bukuId: number) {
         setSedangMemuat(false);
       }
     }
-    
+
     ambilBuku();
   }, []);
 
@@ -102,20 +103,20 @@ async function ajukanPeminjaman(bukuId: number) {
   });
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen bg-[#0b1326] text-[#f4ede0]">
       {/* Navbar */}
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-white/10 bg-[#101c35]">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Link
             href="/dashboard"
-            className="text-2xl font-extrabold text-indigo-600"
+            className="text-2xl font-extrabold tracking-wide text-[#f4ede0]"
           >
-            Perpustid
+            Perpustid<span className="text-[#ff6b5b]">.</span>
           </Link>
 
           <Link
             href="/dashboard"
-            className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            className="rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-[#f4ede0]/80 transition hover:border-[#ff6b5b] hover:text-[#ff6b5b]"
           >
             ← Dashboard
           </Link>
@@ -125,17 +126,17 @@ async function ajukanPeminjaman(bukuId: number) {
       {/* Konten */}
       <section className="mx-auto max-w-7xl px-6 py-10">
         <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-indigo-600">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#ff6b5b]">
             Koleksi Perpustakaan
           </p>
 
-          <h1 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-4xl">
-            Katalog Buku 📚
+          <h1 className="mt-3 text-3xl font-extrabold text-[#f4ede0] sm:text-4xl">
+            Katalog Buku
           </h1>
 
-          <p className="mt-3 max-w-2xl leading-7 text-slate-500">
-            Temukan buku yang kamu butuhkan dan periksa ketersediaan
-            stoknya sebelum mengajukan peminjaman.
+          <p className="mt-3 max-w-2xl leading-7 text-[#f4ede0]/60">
+            Temukan buku yang kamu butuhkan dan periksa ketersediaan stoknya
+            sebelum mengajukan peminjaman.
           </p>
         </div>
 
@@ -146,29 +147,29 @@ async function ajukanPeminjaman(bukuId: number) {
             placeholder="Cari judul, penulis, atau penerbit..."
             value={kataKunci}
             onChange={(event) => setKataKunci(event.target.value)}
-            className="w-full max-w-xl rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+            className="w-full max-w-xl rounded-xl border border-white/10 bg-[#14213d] px-5 py-3.5 text-sm text-[#f4ede0] outline-none transition placeholder:text-[#f4ede0]/35 focus:border-[#ff6b5b] focus:ring-4 focus:ring-[#ff6b5b]/10"
           />
         </div>
 
         {/* Notifikasi pengajuan */}
-{pesanAksi && (
-  <div
-    role="alert"
-    className={`mt-5 rounded-xl p-4 text-sm font-medium ${
-      jenisPesan === "sukses"
-        ? "bg-emerald-50 text-emerald-700"
-        : "bg-red-50 text-red-700"
-    }`}
-  >
-    {pesanAksi}
-  </div>
-)}
+        {pesanAksi && (
+          <div
+            role="alert"
+            className={`mt-5 rounded-xl border p-4 text-sm font-medium ${
+              jenisPesan === "sukses"
+                ? "border-[#ff6b5b]/30 bg-[#ff6b5b]/10 text-[#f4ede0]"
+                : "border-red-400/30 bg-red-400/10 text-red-300"
+            }`}
+          >
+            {pesanAksi}
+          </div>
+        )}
 
         {/* Ringkasan */}
         {!sedangMemuat && !pesanError && (
-          <p className="mt-6 text-sm text-slate-500">
+          <p className="mt-6 text-sm text-[#f4ede0]/50">
             Menampilkan{" "}
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-[#ff6b5b]">
               {bukuTerfilter.length}
             </span>{" "}
             dari {buku.length} buku.
@@ -178,7 +179,7 @@ async function ajukanPeminjaman(bukuId: number) {
         {/* Status memuat */}
         {sedangMemuat && (
           <div className="py-20 text-center">
-            <p className="text-slate-500">Memuat katalog buku...</p>
+            <p className="text-[#f4ede0]/60">Memuat katalog buku...</p>
           </div>
         )}
 
@@ -186,7 +187,7 @@ async function ajukanPeminjaman(bukuId: number) {
         {!sedangMemuat && pesanError && (
           <div
             role="alert"
-            className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700"
+            className="mt-8 rounded-2xl border border-red-400/30 bg-red-400/10 p-6 text-red-300"
           >
             <p className="font-semibold">Katalog gagal dimuat.</p>
             <p className="mt-2 text-sm">{pesanError}</p>
@@ -199,43 +200,52 @@ async function ajukanPeminjaman(bukuId: number) {
             {bukuTerfilter.map((item) => (
               <article
                 key={item.id}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                className="overflow-hidden rounded-2xl border border-white/10 bg-[#14213d] shadow-lg shadow-black/10 transition duration-300 hover:-translate-y-1 hover:border-[#ff6b5b]/40 hover:shadow-xl"
               >
-                <div className="flex h-44 items-center justify-center bg-gradient-to-br from-indigo-100 to-violet-100">
-                  <span className="text-6xl" aria-hidden="true">
+                <div className="flex h-44 items-center justify-center border-b border-white/5 bg-gradient-to-br from-[#1b2c4d] to-[#101c35]">
+                  <span
+                    className="text-6xl text-[#ff6b5b]"
+                    aria-hidden="true"
+                  >
                     📚
                   </span>
                 </div>
 
                 <div className="p-5">
-                  <h2 className="line-clamp-2 min-h-14 text-lg font-bold text-slate-900">
+                  <h2 className="line-clamp-2 min-h-14 text-lg font-bold text-[#f4ede0]">
                     {item.judul}
                   </h2>
 
-                  <p className="mt-2 text-sm text-slate-500">
+                  <p className="mt-2 text-sm text-[#f4ede0]/55">
                     {item.penulis}
                   </p>
 
-                  <div className="mt-4 space-y-2 text-sm text-slate-600">
+                  <div className="mt-4 space-y-2 text-sm text-[#f4ede0]/65">
                     <p>
-                      <span className="font-semibold">Penerbit:</span>{" "}
+                      <span className="font-semibold text-[#f4ede0]/85">
+                        Penerbit:
+                      </span>{" "}
                       {item.penerbit || "Belum tersedia"}
                     </p>
 
                     <p>
-                      <span className="font-semibold">Tahun:</span>{" "}
+                      <span className="font-semibold text-[#f4ede0]/85">
+                        Tahun:
+                      </span>{" "}
                       {item.tahunTerbit ?? "Belum tersedia"}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                    <span className="text-sm text-slate-500">Stok buku</span>
+                  <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
+                    <span className="text-sm text-[#f4ede0]/55">
+                      Stok buku
+                    </span>
 
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-bold ${
                         item.stok > 0
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-red-50 text-red-700"
+                          ? "bg-[#ff6b5b]/15 text-[#ff9b8f]"
+                          : "bg-red-400/10 text-red-300"
                       }`}
                     >
                       {item.stok > 0
@@ -243,12 +253,13 @@ async function ajukanPeminjaman(bukuId: number) {
                         : "Stok habis"}
                     </span>
                   </div>
+
                   {/* Tombol pengajuan */}
                   <button
                     type="button"
                     onClick={() => ajukanPeminjaman(item.id)}
                     disabled={item.stok <= 0 || bukuDiproses !== null}
-                    className="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                    className="mt-5 w-full rounded-xl bg-[#ff6b5b] px-4 py-3 text-sm font-semibold text-[#0b1326] transition hover:bg-[#ff8578] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30"
                   >
                     {bukuDiproses === item.id
                       ? "Mengirim pengajuan..."
@@ -266,16 +277,16 @@ async function ajukanPeminjaman(bukuId: number) {
         {!sedangMemuat &&
           !pesanError &&
           bukuTerfilter.length === 0 && (
-            <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+            <div className="mt-8 rounded-2xl border border-dashed border-white/15 bg-[#14213d] px-6 py-16 text-center">
               <p className="text-4xl">📖</p>
 
-              <h2 className="mt-4 text-lg font-bold text-slate-800">
+              <h2 className="mt-4 text-lg font-bold text-[#f4ede0]">
                 {buku.length === 0
                   ? "Belum ada buku"
                   : "Buku tidak ditemukan"}
               </h2>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-[#f4ede0]/55">
                 {buku.length === 0
                   ? "Koleksi buku belum ditambahkan ke database."
                   : "Coba gunakan kata kunci pencarian yang berbeda."}
