@@ -1,8 +1,10 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  outputFileTracingIncludes: {
-    "/*": ["./src/generated/prisma/**/*"],
+  experimental: {
+    outputFileTracingIncludes: {
+      "/*": ["./src/generated/prisma/**/*"],
+    },
   },
 };
 

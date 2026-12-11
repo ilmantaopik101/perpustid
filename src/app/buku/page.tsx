@@ -12,7 +12,66 @@ type Buku = {
   penerbit: string | null;
   tahunTerbit: number | null;
   stok: number;
+  coverUrl?: string | null;
 };
+
+type GoogleBooksResponse = {
+  items?: {
+    volumeInfo?: {
+      imageLinks?: {
+        extraLarge?: string;
+        large?: string;
+        medium?: string;
+        thumbnail?: string;
+        smallThumbnail?: string;
+      };
+    };
+  }[];
+};
+
+// Mengambil sampul buku asli berdasarkan ISBN.
+// Jika tidak ditemukan, pencarian dilanjutkan berdasarkan judul dan penulis.
+async function cariSampulBuku(buku: Buku): Promise<string | null> {
+  const queries = buku.isbn
+    ? [
+        `isbn:${buku.isbn}`,
+        `intitle:${buku.judul} inauthor:${buku.penulis}`,
+      ]
+    : [`intitle:${buku.judul} inauthor:${buku.penulis}`];
+
+  for (const query of queries) {
+    try {
+      const response = await fetch(
+        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(
+          query
+        )}&maxResults=5`
+      );
+
+      if (!response.ok) continue;
+
+      const data: GoogleBooksResponse = await response.json();
+
+      const imageLinks = data.items?.find(
+        (item) => item.volumeInfo?.imageLinks
+      )?.volumeInfo?.imageLinks;
+
+      const cover =
+        imageLinks?.extraLarge ||
+        imageLinks?.large ||
+        imageLinks?.medium ||
+        imageLinks?.thumbnail ||
+        imageLinks?.smallThumbnail;
+
+      if (cover) {
+        return cover.replace(/^http:\/\//i, "https://");
+      }
+    } catch {
+      // Katalog tetap ditampilkan jika layanan sampul gagal.
+    }
+  }
+
+  return null;
+}
 
 export default function KatalogBukuPage() {
   const [bukuDiproses, setBukuDiproses] = useState<number | null>(null);
@@ -77,7 +136,14 @@ export default function KatalogBukuPage() {
           throw new Error(result.message || "Gagal mengambil data buku.");
         }
 
-        setBuku(result.data);
+        const bukuDenganSampul = await Promise.all(
+          (result.data as Buku[]).map(async (item) => ({
+            ...item,
+            coverUrl: await cariSampulBuku(item),
+          }))
+        );
+
+        setBuku(bukuDenganSampul);
       } catch (error) {
         setPesanError(
           error instanceof Error
@@ -179,7 +245,9 @@ export default function KatalogBukuPage() {
         {/* Status memuat */}
         {sedangMemuat && (
           <div className="py-20 text-center">
-            <p className="text-[#f4ede0]/60">Memuat katalog buku...</p>
+            <p className="text-[#f4ede0]/60">
+              Memuat katalog dan sampul buku...
+            </p>
           </div>
         )}
 
@@ -202,15 +270,34 @@ export default function KatalogBukuPage() {
                 key={item.id}
                 className="overflow-hidden rounded-2xl border border-white/10 bg-[#14213d] shadow-lg shadow-black/10 transition duration-300 hover:-translate-y-1 hover:border-[#ff6b5b]/40 hover:shadow-xl"
               >
-                <div className="flex h-44 items-center justify-center border-b border-white/5 bg-gradient-to-br from-[#1b2c4d] to-[#101c35]">
-                  <span
-                    className="text-6xl text-[#ff6b5b]"
-                    aria-hidden="true"
-                  >
-                    📚
-                  </span>
+                {/* Sampul buku */}
+                <div className="flex h-64 items-center justify-center overflow-hidden border-b border-white/5 bg-[#101c35] p-4">
+                  {item.coverUrl ? (
+                    <img
+                      src={item.coverUrl}
+                      alt={`Sampul buku ${item.judul}`}
+                      loading="lazy"
+                      className="h-full max-w-full object-contain shadow-xl"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center rounded-lg border border-white/10 bg-gradient-to-br from-[#1b2c4d] to-[#101c35]">
+                      <span
+                        className="text-5xl text-[#ff6b5b]"
+                        aria-hidden="true"
+                      >
+                        📚
+                      </span>
+                      <span className="mt-3 text-xs text-[#f4ede0]/45">
+                        Sampul belum tersedia
+                      </span>
+                    </div>
+                  )}
                 </div>
 
+                {/* Informasi buku */}
                 <div className="p-5">
                   <h2 className="line-clamp-2 min-h-14 text-lg font-bold text-[#f4ede0]">
                     {item.judul}
@@ -236,6 +323,7 @@ export default function KatalogBukuPage() {
                     </p>
                   </div>
 
+                  {/* Stok */}
                   <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
                     <span className="text-sm text-[#f4ede0]/55">
                       Stok buku
